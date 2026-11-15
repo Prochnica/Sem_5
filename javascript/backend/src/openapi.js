@@ -12,7 +12,7 @@ export const openApiDocument = {
   info: {
     title: 'EMarket API',
     version: '1.0.0',
-    description: 'Sklep EMarket. Ceny są w groszach. Koszyk nie jest w tej dokumentacji. Złożenie zamówienia bierze pozycje z koszyka użytkownika zapisanego w bazie.',
+    description: 'Sklep EMarket. Ceny są w groszach. Koszyk i zamówienia wymagają tokenu. Złożenie zamówienia bierze pozycje z koszyka zapisanego w bazie.',
   },
   servers: [
     { url: 'http://localhost:4520' },
@@ -22,6 +22,7 @@ export const openApiDocument = {
     { name: 'Auth' },
     { name: 'Kategorie' },
     { name: 'Produkty' },
+    { name: 'Koszyk' },
     { name: 'Zamówienia' },
   ],
   components: {
@@ -77,6 +78,40 @@ export const openApiDocument = {
           stock: { type: 'integer', example: 14 },
           views: { type: 'integer', example: 1 },
           created_at: { type: 'string', format: 'date-time' },
+        },
+      },
+      CartItem: {
+        type: 'object',
+        properties: {
+          id: { type: 'integer', example: 1 },
+          product_id: { type: 'integer', example: 2 },
+          quantity: { type: 'integer', example: 1 },
+          name: { type: 'string', example: 'Deska dębowa' },
+          slug: { type: 'string', example: 'deska-debowa' },
+          unit_price_cents: { type: 'integer', example: 8900 },
+          stock: { type: 'integer', example: 8 },
+        },
+      },
+      Cart: {
+        type: 'object',
+        properties: {
+          id: { type: 'integer', example: 1 },
+          items: { type: 'array', items: { $ref: '#/components/schemas/CartItem' } },
+        },
+      },
+      CartItemRequest: {
+        type: 'object',
+        required: ['product_id'],
+        properties: {
+          product_id: { type: 'integer', minimum: 1, example: 2 },
+          quantity: { type: 'integer', minimum: 1, example: 1, description: 'Domyślnie 1. Dokłada się do ilości już leżącej w koszyku.' },
+        },
+      },
+      CartItemQuantity: {
+        type: 'object',
+        required: ['quantity'],
+        properties: {
+          quantity: { type: 'integer', minimum: 1, example: 2, description: 'Nowa ilość tej pozycji, nie przyrost.' },
         },
       },
       OrderItem: {
@@ -315,6 +350,97 @@ export const openApiDocument = {
             description: 'Produkt',
             content: { 'application/json': { schema: { $ref: '#/components/schemas/Product' } } },
           },
+          404: errorResponse,
+        },
+      },
+    },
+    '/api/cart': {
+      get: {
+        tags: ['Koszyk'],
+        summary: 'Koszyk zalogowanego użytkownika',
+        description: 'Gdy użytkownik nie ma jeszcze koszyka, powstaje pusty. Cena i stan biorą się z aktualnego produktu.',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: {
+            description: 'Koszyk',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Cart' } } },
+          },
+          401: errorResponse,
+        },
+      },
+    },
+    '/api/cart/items': {
+      post: {
+        tags: ['Koszyk'],
+        summary: 'Dodaj produkt do koszyka',
+        description: 'Ta sama para koszyk i produkt jest jedna pozycja: kolejne wywołanie zwiększa ilość. Ilość nie może przekroczyć stanu magazynowego.',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/CartItemRequest' } },
+          },
+        },
+        responses: {
+          201: {
+            description: 'Koszyk po dodaniu',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Cart' } } },
+          },
+          400: errorResponse,
+          401: errorResponse,
+          404: errorResponse,
+        },
+      },
+    },
+    '/api/cart/items/{id}': {
+      patch: {
+        tags: ['Koszyk'],
+        summary: 'Zmień ilość pozycji',
+        description: 'Id to id pozycji koszyka, nie produktu. Ilość jest co najmniej 1 i nie większa niż stan magazynowy.',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer', minimum: 1, example: 1 },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/CartItemQuantity' } },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Koszyk po zmianie',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Cart' } } },
+          },
+          400: errorResponse,
+          401: errorResponse,
+          404: errorResponse,
+        },
+      },
+      delete: {
+        tags: ['Koszyk'],
+        summary: 'Usuń pozycję z koszyka',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer', minimum: 1, example: 1 },
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Koszyk po usunięciu',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Cart' } } },
+          },
+          400: errorResponse,
+          401: errorResponse,
           404: errorResponse,
         },
       },
