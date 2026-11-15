@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "EMarket",
-    "description": "API sklepu EMarket. Adres bazowy to http://localhost:4520. Koszyk nie jest w tej kolekcji. Logowanie zapisuje token do zmiennej {{token}}, a chronione żądania wysyłają go jako Authorization: Bearer.",
+    "description": "API sklepu EMarket. Adres bazowy to http://localhost:4520. Logowanie zapisuje token do zmiennej {{token}}, a chronione żądania wysyłają go jako Authorization: Bearer. Dodanie do koszyka zapisuje id pozycji w {{cartItemId}}.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -12,6 +12,10 @@
     {
       "key": "token",
       "value": ""
+    },
+    {
+      "key": "cartItemId",
+      "value": "1"
     }
   ],
   "item": [
@@ -226,6 +230,120 @@
       ]
     },
     {
+      "name": "Koszyk",
+      "item": [
+        {
+          "name": "Pobierz koszyk",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/cart",
+            "description": "GET /api/cart. Wymaga Bearer. Gdy użytkownik nie ma koszyka, powstaje pusty. Zwraca { id, items }. Pozycja ma id, product_id, quantity, name, slug, unit_price_cents i stock."
+          }
+        },
+        {
+          "name": "Dodaj produkt",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const item = (body.items || []).find((entry) => entry.product_id === 1);",
+                  "if (item) {",
+                  "    pm.collectionVariables.set('cartItemId', String(item.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 1,\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/cart/items",
+            "description": "POST /api/cart/items. Wymaga Bearer. 201 zwraca cały koszyk. product_id 1 to czajnik z seeda na pustej bazie. quantity jest opcjonalne i domyślnie wynosi 1. Kolejne wywołanie dokłada ilość do tej samej pozycji. Za duża ilość zwraca 400, brak produktu 404. Id pozycji zapisuje się do {{cartItemId}}."
+          }
+        },
+        {
+          "name": "Zmień ilość",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/cart/items/{{cartItemId}}",
+            "description": "PATCH /api/cart/items/:id. Wymaga Bearer. Id to id pozycji koszyka, nie produktu. quantity to nowa ilość, co najmniej 1 i nie większa niż stan. 200 zwraca cały koszyk. Złe id zwraca 400, cudza albo nieistniejąca pozycja 404."
+          }
+        },
+        {
+          "name": "Usuń pozycję",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/cart/items/{{cartItemId}}",
+            "description": "DELETE /api/cart/items/:id. Wymaga Bearer. 200 zwraca koszyk po usunięciu. Uruchom to dopiero po złożeniu zamówienia, bo zamówienie bierze pozycje z tego koszyka."
+          }
+        }
+      ]
+    },
+    {
       "name": "Zamówienia",
       "item": [
         {
@@ -291,7 +409,7 @@
               }
             },
             "url": "{{baseUrl}}/api/orders",
-            "description": "POST /api/orders. Wymaga Bearer. 201 zwraca zapisane zamówienie. Pola tekstowe mają najwyżej 255 znaków.\n\nPozycje biorą się z koszyka tego użytkownika w bazie, nie z treści tego żądania. Pusty koszyk zwraca 400 \"Koszyk jest pusty\". Przy sukcesie stan magazynu spada, a pozycje koszyka są kasowane."
+            "description": "POST /api/orders. Wymaga Bearer. 201 zwraca zapisane zamówienie. Pola tekstowe mają najwyżej 255 znaków.\n\nPozycje biorą się z koszyka tego użytkownika w bazie, nie z treści tego żądania. Najpierw wywołaj Dodaj produkt z folderu Koszyk. Pusty koszyk zwraca 400 \"Koszyk jest pusty\". Przy sukcesie stan magazynu spada, a pozycje koszyka są kasowane."
           }
         }
       ]
