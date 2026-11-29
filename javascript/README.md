@@ -14,12 +14,12 @@ Sklep nazywa się EMarket. Katalog jest ogólny: kategorie i produkty.
 
 Node.js, Express, Vue 3, Vue Router, Pinia, Tailwind 4, Docker, SQLite, Drizzle ORM, Zod.
 
-Konta przykładowe, te same w makiecie i w bazie. Oba mają te same akcje. Różnica to kolumna `users.is_admin`:
+Konta przykładowe, te same w makiecie i w bazie. Różnica to kolumna `users.is_admin`:
 
 - `test1234@wp.pl` / `test1234` (Jan Kowalski, `is_admin = 0`)
 - `admin1234@wp.pl` / `admin1234` (Zbigniew Kowalski, `is_admin = 1`)
 
-Gdy `is_admin` to 1, imię i nazwisko w nagłówku sklepu jest czerwone. Nie ma z tego powodu panelu ani innych akcji.
+Gdy `is_admin` to 1, imię i nazwisko w nagłówku sklepu jest czerwone i widać link Panel. Panel dodaje kategorie i produkty, zmienia cenę i stan oraz może wgrać zdjęcie.
 
 ## Uruchomienie
 
@@ -62,9 +62,10 @@ javascript/
     src/auth.js        hasło, JWT, requireUser
     src/validate.js    Zod na body, query i params
     src/schemas/       schematy Zod
-    src/routes/        cienkie routy: auth, categories, products, cart, orders
-    src/services/      reguły sklepu
-    src/repositories/  zapytania
+    src/routes/        cienkie routy: auth, categories, products, cart, orders, media
+    src/services/      reguły sklepu, slug, adres zdjęcia
+    src/repositories/  zapytania SQL
+    src/storage/       pliki zdjęć na dysku, multer
     src/db/schema.js   tabele Drizzle
     src/db/client.js   połączenie, migracja, seed
     src/db/seed.js
@@ -103,7 +104,9 @@ Jest w zakresie:
 
 `categories`: id, name, slug.
 
-`products`: id, category_id, name, slug, description, price_cents, stock, views, created_at.
+`products`: id, category_id, name, slug, description, price_cents, stock, views, image_file, image_prompt, created_at.
+
+`image_prompt` to krótki angielski opis przedmiotu, na przykład `enamel whistling kettle`. Z niego powstaje adres `https://placeholdr.dev/600x600/...product%20photo?seed=1`. Wgrany plik (`image_file`) zastępuje ten adres. Usunięcie pliku wraca do placeholdr. Pierwsze wygenerowanie obrazka trwa kilka sekund.
 
 `carts`: id, user_id (unikalne).
 
@@ -127,7 +130,7 @@ curl -s -X POST http://localhost:4520/api/auth/login \
 
 Dalsze wywołania: `-H "Authorization: Bearer TOKEN"`.
 
-Lista produktów przyjmuje `category` (slug), `search` (fragment nazwy lub opisu) i `sort` (`name`, `price_asc`, `price_desc`, `popularity`). `popularity` układa od największej liczby wejść. Wejście to `GET /products/:slug`, które zwiększa `views` o 1.
+Lista produktów przyjmuje `category` (slug), `search` (fragment nazwy lub opisu), `sort` (`name`, `price_asc`, `price_desc`, `popularity`) i `page` (od 1, po 6 sztuk). Odpowiedź to `{ items, page, page_size, total, page_count }`. `popularity` układa od największej liczby wejść. Wejście to `GET /products/:slug`, które zwiększa `views` o 1.
 
 ```bash
 curl -s 'http://localhost:4520/api/products?category=kuchnia&search=deska&sort=price_asc'
@@ -148,15 +151,21 @@ Auth:
 - `POST /auth/login`
 - `GET /auth/me`
 
-Kategorie. Tylko odczyt:
+Kategorie. Zapis tylko dla administratora:
 
 - `GET /categories`
 - `GET /categories/:slug`
+- `POST /categories`
 
-Produkty. Tylko odczyt. Lista przyjmuje query `category`, `search`, `sort`:
+Produkty. Zapis, cena, stan i zdjęcie tylko dla administratora. Lista przyjmuje query `category`, `search`, `sort`, `page`:
 
 - `GET /products`
 - `GET /products/:slug`
+- `GET /products/id/:id`
+- `POST /products`
+- `PATCH /products/:id`
+- `POST /products/:id/image`
+- `DELETE /products/:id/image`
 
 Koszyk zalogowanego użytkownika:
 
@@ -189,6 +198,7 @@ Po zalogowaniu:
 - `/zamowienie` (bez sesji wraca na logowanie)
 - `/zamowienie/potwierdzenie`
 - `/konto/zamowienia`
+- `/admin` (tylko `is_admin = 1`)
 
 Produkty do koszyku mozna dodawac bez konta. Samo złożenie zamówienia wymaga logowania.
 

@@ -39,6 +39,31 @@ export async function api(path, { method = 'GET', body } = {}) {
     throw new Error('Nie udało się połączyć z serwerem.')
   }
 
+  return readPayload(response)
+}
+
+export async function apiForm(path, formData) {
+  const headers = {}
+  const token = readToken()
+  if (token) {
+    headers.Authorization = `Bearer ${token}`
+  }
+
+  let response
+  try {
+    response = await fetch(path, {
+      method: 'POST',
+      headers,
+      body: formData,
+    })
+  } catch {
+    throw new Error('Nie udało się połączyć z serwerem.')
+  }
+
+  return readPayload(response)
+}
+
+async function readPayload(response) {
   if (response.status === 204) {
     return null
   }

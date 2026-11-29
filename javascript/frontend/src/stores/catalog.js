@@ -28,6 +28,7 @@ function productFromApi(row) {
     priceCents: row.price_cents,
     stock: row.stock,
     views: row.views,
+    imageUrl: row.image_url,
   }
 }
 
@@ -51,12 +52,8 @@ export const useCatalogStore = defineStore('catalog', () => {
       localStorage.removeItem('emarket-views')
     }
     try {
-      const [categoryRows, productRows] = await Promise.all([
-        api('/api/categories'),
-        api('/api/products'),
-      ])
+      const categoryRows = await api('/api/categories')
       categories.value = categoryRows.map(categoryFromApi)
-      products.value = productRows.map(productFromApi)
       loaded.value = true
       error.value = ''
     } catch (cause) {
@@ -64,7 +61,7 @@ export const useCatalogStore = defineStore('catalog', () => {
     }
   }
 
-  async function loadProductList({ categorySlug, searchText, sort }) {
+  async function loadProductList({ categorySlug, searchText, sort, page }) {
     const params = new URLSearchParams()
     if (categorySlug) {
       params.set('category', categorySlug)
@@ -75,13 +72,45 @@ export const useCatalogStore = defineStore('catalog', () => {
     if (sort) {
       params.set('sort', sort)
     }
+    if (page) {
+      params.set('page', String(page))
+    }
     const query = params.toString()
-    const rows = await api(`/api/products${query ? `?${query}` : ''}`)
-    const nextProducts = rows.map(productFromApi)
+    const payload = await api(`/api/products${query ? `?${query}` : ''}`)
+    const nextProducts = payload.items.map(productFromApi)
     for (const product of nextProducts) {
       rememberProduct(product)
     }
-    return nextProducts
+    return {
+      products: nextProducts,
+      page: payload.page,
+      pageCount: payload.page_count,
+      total: payload.total,
+    }
+  }
+
+  async function loadProductById(id) {
+    const row = await api(`/api/products/id/${id}`)
+    const product = productFromApi(row)
+    rememberProduct(product)
+    return product
+  }
+
+  const pendingProducts = new Map()
+
+  async function ensureProduct(id) {
+    const existing = productById(id)
+    if (existing) {
+      return existing
+    }
+    if (pendingProducts.has(id)) {
+      return pendingProducts.get(id)
+    }
+    const pending = loadProductById(id).finally(() => {
+      pendingProducts.delete(id)
+    })
+    pendingProducts.set(id, pending)
+    return pending
   }
 
   async function loadProductBySlug(slug) {
@@ -114,6 +143,8 @@ export const useCatalogStore = defineStore('catalog', () => {
     error,
     loadCatalog,
     loadProductList,
+    loadProductById,
+    ensureProduct,
     loadProductBySlug,
     categoryById,
     categoryBySlug,

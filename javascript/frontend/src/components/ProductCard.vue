@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useCartStore } from '../stores/cart.js'
 import { useCatalogStore } from '../stores/catalog.js'
+import ProductPhoto from './ProductPhoto.vue'
 import ProductPrice from './ProductPrice.vue'
 
 const catalog = useCatalogStore()
@@ -24,13 +25,12 @@ function onAdd() {
 <template>
   <article class="flex h-full flex-col border border-line bg-card">
     <router-link :to="`/produkt/${product.slug}`" class="block">
-      <div
-        class="relative flex aspect-[4/3] items-center justify-center overflow-hidden"
-        :style="{ background: category?.backgroundColor ?? '#241c16' }"
-      >
-        <span class="emarket-stripe absolute inset-0"></span>
-        <span class="font-display relative text-6xl text-paper">{{ initial }}</span>
-      </div>
+      <ProductPhoto
+        :src="product.imageUrl"
+        :alt="product.name"
+        :fallback="initial"
+        :background-color="category?.backgroundColor ?? '#241c16'"
+      />
     </router-link>
     <div class="flex flex-1 flex-col gap-3 p-4">
       <p class="text-sm tracking-wide text-muted uppercase">{{ category?.name }}</p>
@@ -52,14 +52,3 @@ function onAdd() {
   </article>
 </template>
 
-<style scoped>
-.emarket-stripe {
-  background: repeating-linear-gradient(
-    135deg,
-    transparent,
-    transparent 10px,
-    rgb(255 255 255 / 0.22) 10px,
-    rgb(255 255 255 / 0.22) 11px
-  );
-}
-</style>

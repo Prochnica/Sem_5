@@ -22,6 +22,19 @@ export const useCartStore = defineStore('cart', () => {
 
   watch(
     items,
+    () => {
+      const catalog = useCatalogStore()
+      for (const item of items.value) {
+        if (!catalog.productById(item.productId)) {
+          catalog.ensureProduct(item.productId)
+        }
+      }
+    },
+    { deep: true, immediate: true },
+  )
+
+  watch(
+    items,
     (nextItems) => {
       if (typeof sessionStorage === 'undefined') {
         return

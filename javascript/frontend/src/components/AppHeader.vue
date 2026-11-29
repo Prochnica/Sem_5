@@ -52,6 +52,7 @@ function onLogout() {
 
       <nav class="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold">
         <router-link to="/koszyk" class="hover:text-copper">Koszyk ({{ cart.count }})</router-link>
+        <router-link v-if="auth.user?.is_admin === 1" to="/admin" class="hover:text-copper">Panel</router-link>
         <router-link v-if="auth.user" to="/konto/zamowienia" class="hover:text-copper">Zamówienia</router-link>
         <router-link v-if="!auth.user" to="/logowanie" class="hover:text-copper">{{ accountLabel }}</router-link>
         <span v-else :class="auth.user.is_admin ? 'administrator-name' : 'text-paper/80'">{{ accountLabel }}</span>

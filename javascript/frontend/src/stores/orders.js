@@ -73,7 +73,7 @@ export const useOrdersStore = defineStore('orders', () => {
       },
     })
     cart.clear()
-    await catalog.loadCatalog()
+    await Promise.all(lines.map((line) => catalog.loadProductById(line.product.id)))
     return orderFromApi(created)
   }
 

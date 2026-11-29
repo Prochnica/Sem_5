@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import CatalogPager from '../components/CatalogPager.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ProductCard from '../components/ProductCard.vue'
 import { useCatalogStore } from '../stores/catalog.js'
@@ -9,6 +10,8 @@ const route = useRoute()
 const router = useRouter()
 const catalog = useCatalogStore()
 const matchingProducts = ref([])
+const total = ref(0)
+const pageCount = ref(0)
 const loading = ref(false)
 const error = ref('')
 let requestId = 0
@@ -22,9 +25,14 @@ const missingCategory = computed(() => typeof route.params.slug === 'string' && 
 
 const searchText = computed(() => (typeof route.query.search === 'string' ? route.query.search : ''))
 const sort = computed(() => (typeof route.query.sort === 'string' ? route.query.sort : ''))
+const page = computed(() => (typeof route.query.page === 'string' ? route.query.page : ''))
+const currentPage = computed(() => {
+  const number = Number(page.value)
+  return Number.isInteger(number) && number >= 1 ? number : 1
+})
 
 const productCountLabel = computed(() => {
-  const productCount = matchingProducts.value.length
+  const productCount = total.value
   const remainderWhenDividedByTen = productCount % 10
   const remainderWhenDividedByHundred = productCount % 100
   if (productCount === 1) {
@@ -49,6 +57,7 @@ const heading = computed(() => {
 function onSort(event) {
   const value = event.target.value
   const nextQuery = { ...route.query }
+  delete nextQuery.page
   if (value) {
     nextQuery.sort = value
   } else {
@@ -57,11 +66,23 @@ function onSort(event) {
   router.replace({ query: nextQuery })
 }
 
+function goToPage(nextPage) {
+  const nextQuery = { ...route.query }
+  if (nextPage <= 1) {
+    delete nextQuery.page
+  } else {
+    nextQuery.page = String(nextPage)
+  }
+  router.push({ query: nextQuery })
+}
+
 watch(
-  () => [route.params.slug, route.query.search, route.query.sort, catalog.loaded],
+  () => [route.params.slug, route.query.search, route.query.sort, route.query.page, catalog.loaded],
   async () => {
     if (!catalog.loaded || missingCategory.value) {
       matchingProducts.value = []
+      total.value = 0
+      pageCount.value = 0
       return
     }
     const currentRequest = requestId + 1
@@ -69,21 +90,26 @@ watch(
     loading.value = true
     error.value = ''
     try {
-      const products = await catalog.loadProductList({
+      const result = await catalog.loadProductList({
         categorySlug: category.value?.slug,
         searchText: searchText.value,
         sort: sort.value,
+        page: page.value,
       })
       if (currentRequest !== requestId) {
         return
       }
-      matchingProducts.value = products
+      matchingProducts.value = result.products
+      total.value = result.total
+      pageCount.value = result.pageCount
     } catch (cause) {
       if (currentRequest !== requestId) {
         return
       }
       error.value = cause instanceof Error ? cause.message : 'Nie udało się wczytać katalogu.'
       matchingProducts.value = []
+      total.value = 0
+      pageCount.value = 0
     } finally {
       if (currentRequest === requestId) {
         loading.value = false
@@ -144,5 +170,7 @@ watch(
         <ProductCard :product="product" />
       </li>
     </ul>
+
+    <CatalogPager v-if="!loading && !error" :page="currentPage" :page-count="pageCount" @go="goToPage" />
   </section>
 </template>

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "EMarket",
-    "description": "API sklepu EMarket. Adres bazowy to http://localhost:4520. Logowanie zapisuje token do zmiennej {{token}}, a chronione żądania wysyłają go jako Authorization: Bearer. Dodanie do koszyka zapisuje id pozycji w {{cartItemId}}.",
+    "description": "API sklepu EMarket. Adres bazowy to http://localhost:4520. Logowanie zapisuje token do zmiennej {{token}}, a chronione żądania wysyłają go jako Authorization: Bearer. Dodanie do koszyka zapisuje id pozycji w {{cartItemId}}. Utworzenie produktu zapisuje {{productId}}, a wgranie zdjęcia {{imageFile}}.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -16,6 +16,14 @@
     {
       "key": "cartItemId",
       "value": "1"
+    },
+    {
+      "key": "productId",
+      "value": "1"
+    },
+    {
+      "key": "imageFile",
+      "value": ""
     }
   ],
   "item": [
@@ -156,6 +164,34 @@
             "url": "{{baseUrl}}/api/categories/kuchnia",
             "description": "GET /api/categories/:slug. Przykład: kuchnia. Inne slugi z seeda: elektronika, dom, sport. Brak kategorii zwraca 404."
           }
+        },
+        {
+          "name": "Nowa kategoria",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Naczynia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/categories",
+            "description": "POST /api/categories. Tylko administrator. Najpierw zaloguj się jako admin1234@wp.pl / admin1234. Slug powstaje z nazwy. Zajęty slug dostaje -2. Zwykłe konto zwraca 403, brak tokenu 401."
+          }
         }
       ]
     },
@@ -197,10 +233,16 @@
                   "value": "popularity",
                   "description": "name, price_asc, price_desc albo popularity. Inna wartość zwraca 400.",
                   "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "2",
+                  "description": "Strona od 1. Na stronie jest 6 produktów. Powyżej ostatniej strony zwraca 400.",
+                  "disabled": true
                 }
               ]
             },
-            "description": "GET /api/products. Filtry category, search i sort są wyłączone, więc pierwsze wywołanie zwraca cały katalog. Włącz je w zakładce Params. Lista nie zwiększa licznika wyświetleń. Cena jest w groszach (price_cents)."
+            "description": "GET /api/products. Zwraca { items, page, page_size, total, page_count }. Strona ma 6 produktów. Filtry category, search, sort i page są w Params. Lista nie zwiększa licznika wyświetleń. Cena jest w groszach (price_cents)."
           }
         },
         {
@@ -212,7 +254,204 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/products/czajnik-emaliowany",
-            "description": "GET /api/products/:slug. Zwiększa products.views o 1 i zwraca produkt już po zwiększeniu. Brak produktu zwraca 404.\n\nInne slugi z seeda: deska-debowa, sluchawki-nauszne, lampka-biurkowa, koc-welniany, wazon-ceramiczny, skakanka-stalowa, mata-treningowa."
+            "description": "GET /api/products/:slug. Zwiększa products.views o 1 i zwraca produkt już po zwiększeniu. image_url to placeholdr.dev albo /api/media/, gdy wgrano plik. Brak produktu zwraca 404.\n\nInne slugi z seeda: deska-debowa, sluchawki-nauszne, lampka-biurkowa, koc-welniany, wazon-ceramiczny, skakanka-stalowa, mata-treningowa."
+          }
+        },
+        {
+          "name": "Produkt po id",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/id/{{productId}}",
+            "description": "GET /api/products/id/:id. Nie zwiększa licznika wyświetleń. Brak produktu zwraca 404."
+          }
+        },
+        {
+          "name": "Wgrane zdjęcie",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/media/{{imageFile}}",
+            "description": "GET /api/media/:file. Oddaje plik z dysku. {{imageFile}} ustawia wgranie zdjęcia w folderze Administrator. Nazwa to 32 znaki hex i jpg, png albo webp. Zła nazwa zwraca 400, brak pliku 404."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Administrator",
+      "item": [
+        {
+          "name": "Logowanie administratora",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.token) {",
+                  "    pm.collectionVariables.set('token', body.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin1234@wp.pl\",\n  \"password\": \"admin1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "POST /api/auth/login dla konta administratora. Token zapisuje się do {{token}}. Dalsze żądania z tego folderu wysyłają go jako Bearer."
+          }
+        },
+        {
+          "name": "Nowy produkt",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.id) {",
+                  "    pm.collectionVariables.set('productId', String(body.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kubek\",\n  \"description\": \"Kubek do kawy.\",\n  \"price_cents\": 2500,\n  \"stock\": 5,\n  \"category_id\": 1,\n  \"image_prompt\": \"red ceramic mug\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/products",
+            "description": "POST /api/products. Tylko administrator. category_id 1 to Kuchnia z seeda. image_prompt to krótki opis po angielsku. Puste pole bierze nazwę produktu. Id zapisuje się do {{productId}}. Brak kategorii zwraca 404."
+          }
+        },
+        {
+          "name": "Cena i stan",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price_cents\": 1990,\n  \"stock\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "description": "PATCH /api/products/:id. Tylko administrator. Id produktu, nie slug. Oba pola są wymagane. Cena jest w groszach, stan od zera."
+          }
+        },
+        {
+          "name": "Wgraj zdjęcie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.image_url && body.image_url.indexOf('/api/media/') === 0) {",
+                  "    pm.collectionVariables.set('imageFile', body.image_url.split('/').pop());",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": "",
+                  "description": "JPEG, PNG albo WebP, najwyżej 2 MB. W Postmanie wybierz plik z dysku."
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/products/{{productId}}/image",
+            "description": "POST /api/products/:id/image. Tylko administrator. Pole multipart image. Zastępuje adres placeholdr.dev. Nazwa pliku zapisuje się do {{imageFile}}. Zły typ albo za duży plik zwraca 400."
+          }
+        },
+        {
+          "name": "Usuń wgrane zdjęcie",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/{{productId}}/image",
+            "description": "DELETE /api/products/:id/image. Tylko administrator. Kasuje plik. image_url wraca do placeholdr.dev. Gdy produktu nie ma wgranego zdjęcia, zwraca 404."
           }
         }
       ]

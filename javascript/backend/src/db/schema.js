@@ -27,6 +27,8 @@ export const products = sqliteTable('products', {
   price_cents: integer('price_cents').notNull(),
   stock: integer('stock').notNull(),
   views: integer('views').notNull().default(0),
+  image_file: text('image_file'),
+  image_prompt: text('image_prompt'),
   created_at: text('created_at').notNull(),
 }, (table) => [
   check('products_price_non_negative', sql`${table.price_cents} >= 0`),

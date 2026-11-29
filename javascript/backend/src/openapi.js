@@ -22,6 +22,7 @@ export const openApiDocument = {
     { name: 'Auth' },
     { name: 'Kategorie' },
     { name: 'Produkty' },
+    { name: 'Media' },
     { name: 'Koszyk' },
     { name: 'Zamówienia' },
   ],
@@ -66,6 +67,16 @@ export const openApiDocument = {
           slug: { type: 'string', example: 'kuchnia' },
         },
       },
+      ProductPage: {
+        type: 'object',
+        properties: {
+          items: { type: 'array', items: { $ref: '#/components/schemas/Product' } },
+          page: { type: 'integer', example: 1 },
+          page_size: { type: 'integer', example: 6 },
+          total: { type: 'integer', example: 8 },
+          page_count: { type: 'integer', example: 2 },
+        },
+      },
       Product: {
         type: 'object',
         properties: {
@@ -78,6 +89,11 @@ export const openApiDocument = {
           stock: { type: 'integer', example: 14 },
           views: { type: 'integer', example: 1 },
           created_at: { type: 'string', format: 'date-time' },
+          image_url: {
+            type: 'string',
+            example: 'https://placeholdr.dev/600x600/enamel%20whistling%20kettle%20product%20photo?seed=1',
+            description: 'Adres placeholdr.dev zbudowany z opisu przedmiotu. Po wgraniu pliku wskazuje /api/media/.',
+          },
         },
       },
       CartItem: {
@@ -247,6 +263,33 @@ export const openApiDocument = {
       },
     },
     '/api/categories': {
+      post: {
+        tags: ['Kategorie'],
+        summary: 'Nowa kategoria',
+        description: 'Tylko administrator. Slug powstaje z nazwy. Zajęty slug dostaje -2, -3.',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['name'],
+                properties: { name: { type: 'string', example: 'Naczynia' } },
+              },
+            },
+          },
+        },
+        responses: {
+          201: {
+            description: 'Kategoria',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Category' } } },
+          },
+          400: errorResponse,
+          401: errorResponse,
+          403: errorResponse,
+        },
+      },
       get: {
         tags: ['Kategorie'],
         summary: 'Lista kategorii',
@@ -288,7 +331,7 @@ export const openApiDocument = {
       get: {
         tags: ['Produkty'],
         summary: 'Lista produktów',
-        description: 'Nie zwiększa licznika wyświetleń. Cena jest w groszach.',
+        description: 'Nie zwiększa licznika wyświetleń. Cena jest w groszach. Strona ma 6 produktów.',
         parameters: [
           {
             name: 'category',
@@ -308,17 +351,183 @@ export const openApiDocument = {
             schema: { type: 'string', enum: ['name', 'price_asc', 'price_desc', 'popularity'] },
             description: 'Inna wartość zwraca 400',
           },
+          {
+            name: 'page',
+            in: 'query',
+            schema: { type: 'integer', minimum: 1, example: 1 },
+            description: 'Strona od 1. Powyżej ostatniej strony zwraca 400.',
+          },
         ],
         responses: {
           200: {
             description: 'Produkty',
             content: {
               'application/json': {
-                schema: { type: 'array', items: { $ref: '#/components/schemas/Product' } },
+                schema: { $ref: '#/components/schemas/ProductPage' },
               },
             },
           },
           400: errorResponse,
+        },
+      },
+      post: {
+        tags: ['Produkty'],
+        summary: 'Nowy produkt',
+        description: 'Tylko administrator. image_prompt to krótki angielski opis przedmiotu, na przykład enamel kettle. Puste pole bierze nazwę. Zdjęcie jest adresem placeholdr.dev, dopóki nie wgrasz pliku.',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['name', 'description', 'price_cents', 'stock', 'category_id'],
+                properties: {
+                  name: { type: 'string', example: 'Kubek' },
+                  description: { type: 'string', example: 'Kubek do kawy.' },
+                  price_cents: { type: 'integer', minimum: 0, example: 2500 },
+                  stock: { type: 'integer', minimum: 0, example: 5 },
+                  category_id: { type: 'integer', minimum: 1, example: 1 },
+                  image_prompt: { type: 'string', maxLength: 80, example: 'red ceramic mug' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: {
+            description: 'Produkt',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Product' } } },
+          },
+          400: errorResponse,
+          401: errorResponse,
+          403: errorResponse,
+          404: errorResponse,
+        },
+      },
+    },
+    '/api/products/id/{id}': {
+      get: {
+        tags: ['Produkty'],
+        summary: 'Produkt po id',
+        description: 'Nie zwiększa licznika wyświetleń. Używane, gdy katalog jest podzielony na strony.',
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer', minimum: 1, example: 1 },
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Produkt',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Product' } } },
+          },
+          400: errorResponse,
+          404: errorResponse,
+        },
+      },
+    },
+    '/api/products/{id}': {
+      patch: {
+        tags: ['Produkty'],
+        summary: 'Cena i stan',
+        description: 'Tylko administrator. Id produktu, nie slug.',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer', minimum: 1, example: 1 },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['price_cents', 'stock'],
+                properties: {
+                  price_cents: { type: 'integer', minimum: 0, example: 1990 },
+                  stock: { type: 'integer', minimum: 0, example: 3 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Produkt',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Product' } } },
+          },
+          400: errorResponse,
+          401: errorResponse,
+          403: errorResponse,
+          404: errorResponse,
+        },
+      },
+    },
+    '/api/products/{id}/image': {
+      post: {
+        tags: ['Produkty'],
+        summary: 'Wgraj zdjęcie',
+        description: 'Tylko administrator. Pole multipart image. JPEG, PNG albo WebP, najwyżej 2 MB. Zastępuje adres placeholdr.dev.',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer', minimum: 1, example: 1 },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: {
+                type: 'object',
+                required: ['image'],
+                properties: { image: { type: 'string', format: 'binary' } },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Produkt ze wgranym zdjęciem',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Product' } } },
+          },
+          400: errorResponse,
+          401: errorResponse,
+          403: errorResponse,
+          404: errorResponse,
+        },
+      },
+      delete: {
+        tags: ['Produkty'],
+        summary: 'Usuń wgrane zdjęcie',
+        description: 'Tylko administrator. image_url wraca do placeholdr.dev.',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer', minimum: 1, example: 1 },
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Produkt z obrazkiem z opisu',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Product' } } },
+          },
+          401: errorResponse,
+          403: errorResponse,
+          404: errorResponse,
         },
       },
     },
@@ -340,6 +549,33 @@ export const openApiDocument = {
             description: 'Produkt',
             content: { 'application/json': { schema: { $ref: '#/components/schemas/Product' } } },
           },
+          404: errorResponse,
+        },
+      },
+    },
+    '/api/media/{file}': {
+      get: {
+        tags: ['Media'],
+        summary: 'Wgrane zdjęcie',
+        description: 'Oddaje plik z dysku. Nazwa to 32 znaki hex i rozszerzenie jpg, png albo webp. Zła nazwa zwraca 400, brak pliku 404.',
+        parameters: [
+          {
+            name: 'file',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', example: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg' },
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Plik JPEG, PNG albo WebP',
+            content: {
+              'image/jpeg': { schema: { type: 'string', format: 'binary' } },
+              'image/png': { schema: { type: 'string', format: 'binary' } },
+              'image/webp': { schema: { type: 'string', format: 'binary' } },
+            },
+          },
+          400: errorResponse,
           404: errorResponse,
         },
       },

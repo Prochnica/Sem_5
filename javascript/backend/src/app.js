@@ -6,6 +6,7 @@ import { openApiDocument } from './openapi.js'
 import { authRouter } from './routes/auth.js'
 import { cartRouter } from './routes/cart.js'
 import { categoriesRouter } from './routes/categories.js'
+import { mediaRouter } from './routes/media.js'
 import { ordersRouter } from './routes/orders.js'
 import { productsRouter } from './routes/products.js'
 
@@ -24,6 +25,7 @@ export function createApp() {
   app.use('/api/products', productsRouter)
   app.use('/api/cart', cartRouter)
   app.use('/api/orders', ordersRouter)
+  app.use('/api/media', mediaRouter)
 
   app.get('/api/docs.json', (req, res) => {
     res.json(openApiDocument)

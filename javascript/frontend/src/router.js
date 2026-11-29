@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from './stores/auth.js'
+import AdminView from './views/AdminView.vue'
 import CartView from './views/CartView.vue'
 import CatalogView from './views/CatalogView.vue'
 import CheckoutView from './views/CheckoutView.vue'
@@ -36,6 +37,12 @@ export const router = createRouter({
       component: OrdersView,
       meta: { requiresUser: true },
     },
+    {
+      path: '/admin',
+      name: 'admin',
+      component: AdminView,
+      meta: { requiresAdmin: true },
+    },
   ],
   scrollBehavior() {
     return { top: 0 }
@@ -44,8 +51,12 @@ export const router = createRouter({
 
 router.beforeEach((to) => {
   const auth = useAuthStore()
-  if (to.meta.requiresUser && !auth.user) {
+  if ((to.meta.requiresUser || to.meta.requiresAdmin) && !auth.user) {
     return { path: '/logowanie', query: { next: to.fullPath } }
+  }
+
+  if (to.meta.requiresAdmin && auth.user.is_admin !== 1) {
+    return { path: '/' }
   }
 
   return true

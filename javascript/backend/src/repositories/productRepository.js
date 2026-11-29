@@ -11,6 +11,8 @@ const productColumns = {
   price_cents: products.price_cents,
   stock: products.stock,
   views: products.views,
+  image_file: products.image_file,
+  image_prompt: products.image_prompt,
   created_at: products.created_at,
 }
 
@@ -34,7 +36,7 @@ function orderBySort(sort) {
   return [asc(products.id)]
 }
 
-export function listProducts({ category, search, sort }, tx) {
+function productFilters({ category, search }) {
   const filters = []
 
   if (category) {
@@ -46,6 +48,10 @@ export function listProducts({ category, search, sort }, tx) {
     filters.push(or(like(products.name, pattern), like(products.description, pattern)))
   }
 
+  return filters
+}
+
+function productsQuery(filters, tx) {
   let query = connection(tx)
     .select(productColumns)
     .from(products)
@@ -55,7 +61,29 @@ export function listProducts({ category, search, sort }, tx) {
     query = query.where(and(...filters))
   }
 
-  return query.orderBy(...orderBySort(sort)).all()
+  return query
+}
+
+export function countProducts(query, tx) {
+  const filters = productFilters(query)
+  let countQuery = connection(tx)
+    .select({ total: sql`count(*)`.mapWith(Number) })
+    .from(products)
+    .innerJoin(categories, eq(categories.id, products.category_id))
+
+  if (filters.length > 0) {
+    countQuery = countQuery.where(and(...filters))
+  }
+
+  return Number(countQuery.get()?.total ?? 0)
+}
+
+export function listProducts(query, limit, offset, tx) {
+  return productsQuery(productFilters(query), tx)
+    .orderBy(...orderBySort(query.sort))
+    .limit(limit)
+    .offset(offset)
+    .all()
 }
 
 export function findProductBySlug(slug, tx) {
@@ -64,6 +92,32 @@ export function findProductBySlug(slug, tx) {
     .from(products)
     .where(eq(products.slug, slug))
     .get()
+}
+
+export function findProductRowById(productId, tx) {
+  return connection(tx)
+    .select(productColumns)
+    .from(products)
+    .where(eq(products.id, productId))
+    .get()
+}
+
+export function insertProduct(values, tx) {
+  const created = connection(tx)
+    .insert(products)
+    .values(values)
+    .returning({ id: products.id })
+    .get()
+
+  return created.id
+}
+
+export function updateProduct(productId, values, tx) {
+  connection(tx)
+    .update(products)
+    .set(values)
+    .where(eq(products.id, productId))
+    .run()
 }
 
 export function findProductById(productId, tx) {

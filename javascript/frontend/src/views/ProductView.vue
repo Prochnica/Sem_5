@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import EmptyState from '../components/EmptyState.vue'
+import ProductPhoto from '../components/ProductPhoto.vue'
 import ProductPrice from '../components/ProductPrice.vue'
 import QuantityStepper from '../components/QuantityStepper.vue'
 import { useCartStore } from '../stores/cart.js'
@@ -67,13 +68,14 @@ function onAdd() {
   </EmptyState>
 
   <article v-else class="grid gap-8 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-    <div
-      class="relative flex min-h-80 items-center justify-center overflow-hidden"
-      :style="{ background: category?.backgroundColor ?? '#241c16' }"
-    >
-      <span class="emarket-stripe absolute inset-0"></span>
-      <span class="font-display relative text-8xl text-paper">{{ initial }}</span>
-    </div>
+    <ProductPhoto
+      :src="product.imageUrl"
+      :alt="product.name"
+      :fallback="initial"
+      :background-color="category?.backgroundColor ?? '#241c16'"
+      frame-class="min-h-80"
+      letter-class="text-8xl"
+    />
 
     <div>
       <p class="text-sm tracking-wide text-muted uppercase">{{ category?.name }}</p>
@@ -96,14 +98,3 @@ function onAdd() {
   </article>
 </template>
 
-<style scoped>
-.emarket-stripe {
-  background: repeating-linear-gradient(
-    135deg,
-    transparent,
-    transparent 12px,
-    rgb(255 255 255 / 0.22) 12px,
-    rgb(255 255 255 / 0.22) 13px
-  );
-}
-</style>

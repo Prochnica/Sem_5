@@ -45,3 +45,19 @@ export function requireUser(request, response, next) {
   request.user = user
   next()
 }
+
+export function requireAdmin(request, response, next) {
+  requireUser(request, response, (error) => {
+    if (error) {
+      next(error)
+      return
+    }
+
+    if (request.user.is_admin !== 1) {
+      next(new ApiError(403, 'forbidden', 'Tylko administrator'))
+      return
+    }
+
+    next()
+  })
+}
