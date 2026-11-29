@@ -246,16 +246,6 @@ export const openApiDocument = {
         },
       },
     },
-    '/api/auth/logout': {
-      post: {
-        tags: ['Auth'],
-        summary: 'Wylogowanie',
-        description: 'Zwraca 204. Serwer nie unieważnia tokenu.',
-        responses: {
-          204: { description: 'Wylogowano' },
-        },
-      },
-    },
     '/api/categories': {
       get: {
         tags: ['Kategorie'],

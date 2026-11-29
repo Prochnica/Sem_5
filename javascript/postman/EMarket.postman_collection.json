@@ -127,18 +127,6 @@
             "url": "{{baseUrl}}/api/auth/me",
             "description": "GET /api/auth/me. Wymaga Bearer. Zwraca { id, email, name, is_admin }."
           }
-        },
-        {
-          "name": "Wylogowanie",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [],
-            "url": "{{baseUrl}}/api/auth/logout",
-            "description": "POST /api/auth/logout. Zwraca 204 bez treści. Serwer nie unieważnia tokenu, więc {{token}} działa do końca ważności (7 dni)."
-          }
         }
       ]
     },

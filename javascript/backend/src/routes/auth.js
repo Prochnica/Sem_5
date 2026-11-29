@@ -17,10 +17,6 @@ authRouter.post('/login', handle((request, response) => {
   response.json(loginUser(body))
 }))
 
-authRouter.post('/logout', (request, response) => {
-  response.status(204).end()
-})
-
 authRouter.get('/me', requireUser, (request, response) => {
   response.json(request.user)
 })

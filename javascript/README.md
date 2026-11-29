@@ -38,6 +38,12 @@ Zatrzymanie:
 docker compose -f development/docker-compose.yml down
 ```
 
+Testy API (Supertest, runner `node:test`):
+
+```bash
+docker compose -f development/docker-compose.yml exec emarket-backend npm test
+```
+
 Przy starcie kontenery same robią `npm install`.
 
 ## Struktura
@@ -49,7 +55,8 @@ javascript/
   backend/
     drizzle.config.js
     drizzle/           migracje SQL Drizzle
-    src/index.js
+    src/index.js       start serwera
+    src/app.js         Express bez nasłuchu, pod testy
     src/errors.js      ApiError i middleware błędów
     src/openapi.js
     src/auth.js        hasło, JWT, requireUser
@@ -61,6 +68,7 @@ javascript/
     src/db/schema.js   tabele Drizzle
     src/db/client.js   połączenie, migracja, seed
     src/db/seed.js
+    test/api.test.js
     data/              emarket.sqlite, poza gitem
   frontend/
     src/views/         widoki sklepu
@@ -138,7 +146,6 @@ Auth:
 
 - `POST /auth/register`
 - `POST /auth/login`
-- `POST /auth/logout`
 - `GET /auth/me`
 
 Kategorie. Tylko odczyt:

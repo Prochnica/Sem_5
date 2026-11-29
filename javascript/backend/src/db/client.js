@@ -9,6 +9,7 @@ import { seedIfEmpty } from './seed.js'
 const migrationsFolder = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'drizzle')
 
 let database
+let sqlite
 
 export function getDatabase() {
   if (!database) {
@@ -22,9 +23,20 @@ export function connection(tx) {
   return tx ?? getDatabase()
 }
 
+export function closeDatabase() {
+  if (!sqlite) {
+    return
+  }
+
+  sqlite.close()
+  sqlite = undefined
+  database = undefined
+}
+
 export function initDatabase(filePath) {
+  closeDatabase()
   fs.mkdirSync(path.dirname(filePath), { recursive: true })
-  const sqlite = new DatabaseSync(filePath)
+  sqlite = new DatabaseSync(filePath)
   // Generated SQL creates child tables before parents. SQLite accepts those
   // foreign keys only while the pragma is off.
   sqlite.exec('PRAGMA foreign_keys = OFF')

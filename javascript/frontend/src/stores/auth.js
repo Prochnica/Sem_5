@@ -42,7 +42,6 @@ export const useAuthStore = defineStore('auth', () => {
   function logout() {
     saveToken(null)
     user.value = null
-    api('/api/auth/logout', { method: 'POST' }).catch(() => {})
   }
 
   return { user, loadCurrentUser, login, register, logout }
