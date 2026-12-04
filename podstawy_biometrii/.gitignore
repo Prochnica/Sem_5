@@ -1,0 +1,10 @@
+.DS_Store
+
+# Zbiór ORL (AT&T). Zdjęcia zostają lokalnie, do gita idzie tylko README z opisem źródła.
+dane/orl/**/*.pgm
+frontend/public/orl/
+frontend/public/przyklady/
+
+# Pliki z przycisków Zapisz PNG i Zapisz JSON.
+wynik-twarzy.png
+wynik-twarzy.json

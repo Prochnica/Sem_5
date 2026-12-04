@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import TwarzeWidok from './components/TwarzeWidok.vue'
 import { zbudujHistogramJasnosci } from './lib/histogram.js'
 import { doSkaliSzarosci } from './lib/grayscale.js'
 import { zastosujProgNiblacka } from './lib/niblack.js'
@@ -21,6 +22,7 @@ const widoki = [
   { id: 'pojedynczy', label: 'Jedna metoda' },
   { id: 'porownanie', label: 'Porównanie' },
   { id: 'szkieletyzacja', label: 'Szkieletyzacja' },
+  { id: 'twarze', label: 'Twarze' },
 ]
 
 const wybranyWidok = ref('pojedynczy')
@@ -65,6 +67,12 @@ let klatkiSzkieletu = []
 let numerObliczeniaSzkieletu = 0
 
 const etykietaWspolczynnikaNiblacka = computed(() => Number(wspolczynnikNiblacka.value).toFixed(2))
+
+const tytulWidoku = computed(() => {
+  if (wybranyWidok.value === 'szkieletyzacja') return 'Szkieletyzacja'
+  if (wybranyWidok.value === 'twarze') return 'Rozpoznawanie twarzy'
+  return 'Binaryzacja'
+})
 
 const opisHistogramu = computed(() => {
   if (!czyJestObraz.value) {
@@ -358,11 +366,11 @@ onBeforeUnmount(() => {
         Podstawy biometrii
       </h1>
       <p class="mt-1 text-neutral-600">
-        {{ wybranyWidok === 'szkieletyzacja' ? 'Szkieletyzacja' : 'Binaryzacja' }}
+        {{ tytulWidoku }}
       </p>
 
       <section class="mt-6 border border-neutral-300 bg-white p-4">
-        <div class="flex flex-wrap items-center gap-2">
+        <div v-if="wybranyWidok !== 'twarze'" class="flex flex-wrap items-center gap-2">
           <button
             type="button"
             class="border border-neutral-400 bg-white px-3 py-1.5 text-sm hover:bg-neutral-50"
@@ -403,7 +411,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <fieldset v-if="wybranyWidok !== 'porownanie'" class="mt-4" :disabled="!czyJestObraz">
+        <fieldset v-if="wybranyWidok === 'pojedynczy' || wybranyWidok === 'szkieletyzacja'" class="mt-4" :disabled="!czyJestObraz">
           <legend class="text-sm">
             Metoda
           </legend>
@@ -457,7 +465,7 @@ onBeforeUnmount(() => {
           </label>
         </div>
 
-        <div v-else class="mt-4">
+        <div v-else-if="wybranyWidok === 'pojedynczy' || wybranyWidok === 'szkieletyzacja'" class="mt-4">
           <label v-if="wybranaMetoda === 'progowa'" class="flex flex-col gap-2 text-sm sm:flex-row sm:items-center">
             <span class="w-36">Próg: {{ progReczny }}</span>
             <input
@@ -548,6 +556,8 @@ onBeforeUnmount(() => {
             </template>
           </p>
         </div>
+
+        <TwarzeWidok v-show="wybranyWidok === 'twarze'" />
       </section>
 
       <section v-if="wybranyWidok === 'porownanie'" class="mt-6 grid gap-4 md:grid-cols-3">
@@ -647,7 +657,7 @@ onBeforeUnmount(() => {
         </p>
       </section>
 
-      <section v-else class="mt-6 grid gap-4 md:grid-cols-2">
+      <section v-else-if="wybranyWidok === 'pojedynczy'" class="mt-6 grid gap-4 md:grid-cols-2">
         <figure>
           <figcaption class="mb-1 text-sm">
             Wejście
@@ -673,7 +683,7 @@ onBeforeUnmount(() => {
         </figure>
       </section>
 
-      <section v-if="wybranyWidok !== 'szkieletyzacja'" class="mt-6">
+      <section v-if="wybranyWidok === 'pojedynczy' || wybranyWidok === 'porownanie'" class="mt-6">
         <h2 class="mb-1 text-sm">
           Histogram skali szarości
         </h2>
@@ -688,7 +698,7 @@ onBeforeUnmount(() => {
         </p>
       </section>
 
-      <p class="mt-6 text-sm text-neutral-500">
+      <p v-if="wybranyWidok !== 'twarze'" class="mt-6 text-sm text-neutral-500">
         Skala szarości: 0.299 R + 0.587 G + 0.114 B.
       </p>
     </main>

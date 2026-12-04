@@ -1,0 +1,54 @@
+{
+  "zbior": "ORL / AT&T",
+  "siatka": 8,
+  "treningNaOsobe": 5,
+  "bokTwarzy": 100,
+  "czasMs": 1633,
+  "dokladnosc": 0.94,
+  "trafienia": 188,
+  "liczbaTestow": 200,
+  "liczbaGenuinow": 200,
+  "liczbaObcych": 7800,
+  "eer": {
+    "prog": 51.650107968790735,
+    "far": 0.07275862068965518,
+    "frr": 0.07275862068965518
+  },
+  "zakresGenuinow": {
+    "minimum": 27.000468431340806,
+    "maksimum": 56.83519693922794,
+    "srednia": 40.647843826987106
+  },
+  "zakresObcych": {
+    "minimum": 43.78404406100431,
+    "maksimum": 74.07780074653469,
+    "srednia": 58.27902254485133
+  },
+  "detekcja": [
+    {
+      "plik": "s1/1.pgm",
+      "liczbaTwarzy": 1,
+      "pierwsza": {
+        "x": 100,
+        "y": 107,
+        "szerokosc": 114,
+        "wysokosc": 114,
+        "glosy": 5
+      },
+      "nachodziNaTwarz": true
+    },
+    {
+      "plik": "s10/1.pgm",
+      "liczbaTwarzy": 1,
+      "pierwsza": {
+        "x": 111,
+        "y": 134,
+        "szerokosc": 87,
+        "wysokosc": 87,
+        "glosy": 11
+      },
+      "nachodziNaTwarz": true
+    }
+  ],
+  "kontrolaLbp": "ok"
+}
